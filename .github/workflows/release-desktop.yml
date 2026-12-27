@@ -78,12 +78,14 @@ jobs:
         working-directory: source
         run: |
           $version = (Get-Content package.json | ConvertFrom-Json).version
+          $parts = $version.Split('.')
+          $display = "$($parts[0]).$($parts[1])"
           $tag = "${env:GITHUB_REF_NAME}"
           if ([string]::IsNullOrWhiteSpace($tag) -or "${env:GITHUB_REF_TYPE}" -ne "tag") {
-            $tag = "desktop-v$version"
+            $tag = "desktop-v$display"
           }
-          if ($tag -ne "desktop-v$version") {
-            throw "Release tag $tag does not match desktop-v$version."
+          if ($tag -ne "desktop-v$display") {
+            throw "Release tag $tag does not match desktop-v$display."
           }
 
       - name: Provision built-in ASR model
@@ -128,10 +130,12 @@ jobs:
           npm.cmd --prefix desktop run tauri:build -- --bundles nsis
           cargo build --release --manifest-path desktop/src-tauri/Cargo.toml --bin job_tool --target-dir .codex-cargo-target/desktop-tauri
           $version = (Get-Content package.json | ConvertFrom-Json).version
+          $parts = $version.Split('.')
+          $display = "$($parts[0]).$($parts[1])"
           $source = ".codex-cargo-target/desktop-tauri/release/job-tool-desktop.exe"
           $dist = "dist-release"
-          $stage = Join-Path $dist "Career Harbor $version x64"
-          $zip = Join-Path $dist "Career.Harbor_${version}_x64_portable.zip"
+          $stage = Join-Path $dist "Career Harbor $display x64"
+          $zip = Join-Path $dist "Career.Harbor_${display}_x64_portable.zip"
           New-Item -ItemType Directory -Force -Path $stage | Out-Null
           Copy-Item -LiteralPath $source -Destination (Join-Path $stage "Career Harbor.exe") -Force
           Copy-Item -LiteralPath "desktop/src-tauri/notices" -Destination (Join-Path $stage "notices") -Recurse -Force
@@ -166,14 +170,16 @@ jobs:
         working-directory: source
         run: |
           $version = (Get-Content package.json | ConvertFrom-Json).version
-          $env:RELEASE_TAG = "v$version"
-          $env:RELEASE_DOWNLOAD_BASE_URL = "${env:R2_PUBLIC_BASE_URL}/${env:R2_OBJECT_PREFIX}/desktop/releases/$version"
+          $parts = $version.Split('.')
+          $display = "$($parts[0]).$($parts[1])"
+          $env:RELEASE_TAG = "v$display"
+          $env:RELEASE_DOWNLOAD_BASE_URL = "${env:R2_PUBLIC_BASE_URL}/${env:R2_OBJECT_PREFIX}/desktop/releases/$display"
           $env:RELEASE_UPDATER_MANIFEST_OUTPUT = "desktop/.codex-temp/release-assets/latest.json"
           $env:DESKTOP_UPDATER_TARGET = "windows-x86_64"
           node scripts/build-release-updater-manifest.mjs
           $env:RELEASE_NOTES_OUTPUT = "desktop/.codex-temp/release-assets/RELEASE_NOTES.md"
           node scripts/generate-release-notes.mjs
-          $env:PORTABLE_ZIP_PATH = "dist-release/Career.Harbor_${version}_x64_portable.zip"
+          $env:PORTABLE_ZIP_PATH = "dist-release/Career.Harbor_${display}_x64_portable.zip"
           $env:PORTABLE_UPDATER_MANIFEST_OUTPUT = "desktop/.codex-temp/release-assets/portable-latest.json"
           node scripts/build-portable-updater-manifest.mjs
           New-Item -ItemType Directory -Force -Path "desktop/.codex-temp/release-assets" | Out-Null
@@ -194,6 +200,8 @@ jobs:
           $ErrorActionPreference = "Stop"
           $PSNativeCommandUseErrorActionPreference = $true
           $version = (Get-Content package.json | ConvertFrom-Json).version
+          $parts = $version.Split('.')
+          $display = "$($parts[0]).$($parts[1])"
           $releaseDir = "desktop/.codex-temp/release-assets"
           node scripts/publish-r2-object.mjs --file desktop/.codex-temp/release-assets/latest.json --key career-harbor/desktop/latest.json --content-type "application/json; charset=utf-8" --cache-control "no-store, max-age=0, must-revalidate"
           node scripts/publish-r2-object.mjs --file desktop/.codex-temp/release-assets/portable-latest.json --key career-harbor/desktop/portable-latest.json --content-type "application/json; charset=utf-8" --cache-control "no-store, max-age=0, must-revalidate"
@@ -208,10 +216,10 @@ jobs:
                 "\.json$" { "application/json; charset=utf-8"; break }
                 default { "application/octet-stream" }
               }
-              node scripts/publish-r2-object.mjs --file $_.FullName --key "career-harbor/desktop/releases/$version/$assetName" --content-type $contentType --cache-control "public, max-age=31536000, immutable"
+              node scripts/publish-r2-object.mjs --file $_.FullName --key "career-harbor/desktop/releases/$display/$assetName" --content-type $contentType --cache-control "public, max-age=31536000, immutable"
             }
-          $env:GITHUB_RELEASE_TAG = "desktop-v$version"
-          $env:GITHUB_RELEASE_NAME = "Career Harbor Desktop $version"
+          $env:GITHUB_RELEASE_TAG = "desktop-v$display"
+          $env:GITHUB_RELEASE_NAME = "Career Harbor Desktop $display"
           $env:GITHUB_RELEASE_BODY = "desktop/.codex-temp/release-assets/RELEASE_NOTES.md"
           node scripts/publish-github-release.mjs "desktop/.codex-temp/release-assets/*"
           node scripts/prune-r2-release-versions.mjs --prefix career-harbor/desktop/releases --keep 2
