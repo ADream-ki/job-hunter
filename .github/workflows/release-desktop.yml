@@ -216,7 +216,9 @@ jobs:
                 "\.json$" { "application/json; charset=utf-8"; break }
                 default { "application/octet-stream" }
               }
-              node scripts/publish-r2-object.mjs --file $_.FullName --key "career-harbor/desktop/releases/$display/$assetName" --content-type $contentType --cache-control "public, max-age=31536000, immutable"
+              # Versioned paths are already immutable by convention, but avoid a long
+              # CDN cache TTL so a same-version hotfix re-upload is never stuck behind stale binaries.
+              node scripts/publish-r2-object.mjs --file $_.FullName --key "career-harbor/desktop/releases/$display/$assetName" --content-type $contentType --cache-control "public, max-age=3600, must-revalidate"
             }
           $env:GITHUB_RELEASE_TAG = "desktop-v$display"
           $env:GITHUB_RELEASE_NAME = "Career Harbor Desktop $display"
